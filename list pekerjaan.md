@@ -1,7 +1,7 @@
 # Daftar Pekerjaan (Task List) — Fransiskus Desales Bayu Priatmoko
 
 **Sumber Acuan:** [Turnitin - Kelompok 9.pdf](file:///c:/Users/Desales/Perkuliahan/semester%207/sqa/UAS/Turnitin%20-%20Kelompok%209.pdf) (Dokumen Perencanaan Kualitas / *Software Quality Assurance Plan* v1.0 - Sprint 1)  
-**Proyek:** Boundary & Parameter Testing pada API Informasi Negara Menggunakan Postman (`REST Countries API v5` — `https://restcountries.com/`)  
+**Proyek:** Boundary & Parameter Testing pada API Informasi Negara Menggunakan Postman (`REST Countries API v5` — Endpoint: `https://api.restcountries.com/countries/v5` | Dokumentasi: `https://restcountries.com/`)  
 **Identitas & Peran:**
 * **Nama:** Fransiskus Desales Bayu Priatmoko (`20230801109`) — *di dokumen PDF tertulis `Fransiskus Desalaes Bayu Priatmoko`*
 * **Peran:** API Tester & Bug Reporter — Auth, Rate Limit & Quota
@@ -10,10 +10,10 @@
 
 ## 1. Prasyarat Sebelum Mulai (*Entry Criteria*)
 Pastikan hal-hal berikut sudah siap (termasuk ketergantungan dari Fase 0 milik QA Lead Aqla Harun Ramadhani Johananda):
-- [ ] Situs `https://restcountries.com/` dapat diakses secara online.
-- [ ] Dokumentasi resmi REST Countries API v5 tersedia sebagai pembanding perilaku API.
-- [ ] Postman v11+ (`pm.test`) dan Newman CLI siap digunakan.
-- [ ] Fase 0 (*Reconnaissance & Smoke Test*) selesai (`200 OK`): Postman Collection & Environment sudah diinisialisasi, API key Free tier aktif terkonfigurasi di Environment (tipe `secret`), skema `data.objects` & `data.meta` terverifikasi, serta skrip **Quota Budget Guardian** sudah terkonfigurasi.
+- [x] Portal dokumentasi (`https://restcountries.com/`) dan endpoint API v5 (`https://api.restcountries.com/countries/v5`) dapat diakses secara online.
+- [x] Dokumentasi resmi REST Countries API v5 tersedia di `https://restcountries.com/docs` dan `https://restcountries.com/docs/countries` sebagai pembanding perilaku API.
+- [x] Postman v11+ (`pm.test`) dan Newman CLI siap digunakan.
+- [x] Fase 0 (*Reconnaissance & Smoke Test*) selesai (`200 OK`): Postman Collection & Environment sudah diinisialisasi, API key Free tier aktif terkonfigurasi di Environment (tipe `secret`), skema `data.objects` & `data.meta` terverifikasi, serta skrip **Quota Budget Guardian** sudah terkonfigurasi.
 
 ---
 
@@ -22,26 +22,26 @@ Pastikan hal-hal berikut sudah siap (termasuk ketergantungan dari Fase 0 milik Q
 ### A. Setup Modul `Folder 04 Auth & Quota` & Proteksi Kuota/Kredensial
 - [ ] Membuat/menyiapkan folder `04 Auth & Quota` di dalam Postman Collection tim.
 - [ ] Memastikan seluruh request menggunakan variabel Environment (`secret`), tanpa *hardcode* API key riil di dalam Postman Collection JSON.
-- [ ] Memastikan seluruh request fungsional di luar simulasi burst tetap mematuhi delay minimal `600 ms` antar-request untuk melindungi kuota Free tier (1.000 request/bulan).
+- [ ] Memastikan seluruh request fungsional di luar simulasi burst tetap mematuhi delay minimal `600 ms` antar-request untuk melindungi kuota Free tier (`1.000 request/bulan`), serta menjaga rasio gagal `4xx` di *live key* tetap jauh di bawah batas **15%** (`150 request`) agar akun Free tidak berstatus `disabled`.
 
 ### B. `TC-QTA-01` & `TC-QTA-02` — Pengujian Autentikasi Positif & Negatif
-- [ ] **`TC-QTA-01` (Autentikasi Positif):** Membuat request perbandingan metode autentikasi valid (**Bearer key** vs **query key**) dan memvalidasi keduanya merespons **200 OK** dengan payload JSON konsisten (`data.objects` & `data.meta`).
+- [ ] **`TC-QTA-01` (Autentikasi Positif):** Membuat request perbandingan metode autentikasi valid (**Bearer key** `Authorization: Bearer ...` vs **query key** `?api-key=...`) dan memvalidasi keduanya merespons **200 OK** dengan payload JSON konsisten (`data.objects` & `data.meta`).
 - [ ] **`TC-QTA-02` (Autentikasi Negatif):** Membuat skenario negatif **tanpa API key** (`401 Unauthorized`) dan **API key salah/tidak valid** (`401 Unauthorized`).
-- [ ] Menambahkan skrip assertion `pm.test` untuk memvalidasi status HTTP sesuai ekspektasi, struktur payload JSON (`data.objects` & `data.meta` pada `200 OK`), waktu respons memenuhi SLA (`< 1000 ms`), dan tidak ada respons `5xx` (*Internal Server Error*).
+- [ ] Menambahkan skrip assertion `pm.test` untuk memvalidasi status HTTP sesuai ekspektasi, struktur payload (`data.objects` & `data.meta` pada `200 OK`; format `errors[].message` & `errors[].code` pada respons error), waktu respons memenuhi SLA (`< 1000 ms`), dan tidak ada respons `5xx` (*Internal Server Error*).
 
 ### C. `TC-QTA-03` — Pengujian Burst Rate Limit (`429 Too Many Requests`)
 - [ ] Menyiapkan skenario burst terkontrol di **Postman Collection Runner** secara **terisolasi** (terpisah dari eksekusi fungsional / Newman normal).
-- [ ] Mengirimkan **25–30 request cepat** dengan **delay `0 ms`** dalam satu jendela waktu **< 10 detik**.
+- [ ] Mengirimkan **25–30 request cepat** dengan **delay `0 ms`** dalam satu jendela waktu **< 10 detik** (melewati batas resmi dokumentasi `> 20 request per 10 detik`).
 - [ ] Memvalidasi dan membuktikan munculnya status **HTTP 429 Too Many Requests** dari edge Cloudflare (dan memastikan tidak ada respons `5xx`).
 - [ ] Menyimpan bukti log eksekusi ke dalam file **`burst_rate_limit.json`** (pastikan API key riil disensor/tidak terekspos di dalam log).
 
 ### D. `TC-QTA-04` — Pengujian *Cool-down Recovery*
 - [ ] Memberikan jeda waktu tunggu **11–12 detik** setelah status `429` terpicu (melewati jendela pemulihan 10 detik).
 - [ ] Mengirim request ulang dan memverifikasi API kembali normal merespons **200 OK** dengan payload `data.objects` & `data.meta` valid, SLA `< 1000 ms`, dan tanpa `5xx`.
-- [ ] Mencatat header **`Retry-After`** dari respons `429`.
+- [ ] Mencatat header **`Retry-After`** dari respons `429` (jika tidak tersedia pada respons edge Cloudflare, catat sebagai observasi/deviasi di Jira karena dokumentasi resmi hanya menyebut *back off* tanpa menjamin header tersebut).
 
 ### E. `TC-QTA-05` — Simulasi Kuota Habis (`403`) & Verifikasi Quota Guardian
-- [ ] Menyiapkan **Postman Mock Server** (beserta *saved example* `403` dan variabel URL di Collection/Environment) yang mengembalikan simulasi status **HTTP 403 Forbidden** (kondisi kuota habis) agar tidak menguras kuota API key riil.
+- [ ] Menyiapkan **Postman Mock Server** (beserta *saved example* `403` berformat `errors[]` dan variabel URL di Collection/Environment) yang mengembalikan simulasi status **HTTP 403 Forbidden** (kondisi kuota habis / akun `frozen` setelah *grace period*) agar tidak menguras kuota API key riil.
 - [ ] Menjalankan pengujian terhadap Mock Server untuk memvalidasi penanganan status `403` dan memastikan tidak ada respons `5xx`.
 - [ ] Memverifikasi skrip auto-stop **Quota Guardian** bekerja menghentikan eksekusi ketika menyentuh kondisi kuota habis / `403`.
 
@@ -81,4 +81,4 @@ Sebelum dinyatakan selesai, pastikan seluruh artefak milik Fransiskus sudah terk
 ## 5. Catatan Administratif Dokumen
 * Pada dokumen sumber terdapat perbedaan nomor kelompok dan label periode: nama file & cover Turnitin tertulis **Kelompok 9 - UTS**, sedangkan isi dokumen halaman 4 tertulis **Tim QA: Kelompok 4**. Pastikan identitas kelompok diselaraskan sebelum pengumpulan final.
 * Pada halaman 4 dan 8 dokumen PDF tertulis `Fransiskus Desalaes Bayu Priatmoko` (`Desalaes`); pastikan ejaan nama diperbaiki menjadi **Fransiskus Desales Bayu Priatmoko** pada dokumen final jika dibutuhkan.
-* Pada halaman 4 dan 5 dokumen PDF tertulis URL `https://api.restcountries.com`, sedangkan link pengujian yang digunakan adalah **`https://restcountries.com/`**; pastikan *base URL* di Postman Environment dan dokumen final tim diselaraskan.
+* Link **`https://restcountries.com/`** adalah portal & dokumentasi resmi REST Countries (`/docs`, `/docs/countries`), sedangkan *base URL* endpoint API v5 yang digunakan pada pengujian (sesuai laporan PDF hal. 4–5 dan dokumentasi resmi) adalah **`https://api.restcountries.com/countries/v5`**; pastikan keduanya dibedakan dengan benar di Postman Environment dan dokumen final tim.
