@@ -20,14 +20,15 @@ Pastikan hal-hal berikut sudah siap (termasuk ketergantungan dari Fase 0 milik Q
 ## 2. Daftar Pekerjaan Utama (Checklist Eksekusi)
 
 ### A. Setup Modul `Folder 04 Auth & Quota` & Proteksi Kuota/Kredensial
-- [ ] Membuat/menyiapkan folder `04 Auth & Quota` di dalam Postman Collection tim.
-- [ ] Memastikan seluruh request menggunakan variabel Environment (`secret`), tanpa *hardcode* API key riil di dalam Postman Collection JSON.
+- [x] Membuat/menyiapkan folder `04 Auth & Quota` (beserta sub-folder skenario dan skrip *Quota Budget Guardian*) di Postman.
+- [ ] Menggabungkan folder `04 Auth & Quota` ke dalam Master Collection tim.
+- [x] Memastikan seluruh request menggunakan variabel Environment (`secret`), tanpa *hardcode* API key riil di dalam Postman Collection JSON.
 - [ ] Memastikan seluruh request fungsional di luar simulasi burst tetap mematuhi delay minimal `600 ms` antar-request untuk melindungi kuota Free tier (`1.000 request/bulan`), serta menjaga rasio gagal `4xx` di *live key* tetap jauh di bawah batas **15%** (`150 request`) agar akun Free tidak berstatus `disabled`.
 
 ### B. `TC-QTA-01` & `TC-QTA-02` — Pengujian Autentikasi Positif & Negatif
-- [ ] **`TC-QTA-01` (Autentikasi Positif):** Membuat request perbandingan metode autentikasi valid (**Bearer key** `Authorization: Bearer ...` vs **query key** `?api-key=...`) dan memvalidasi keduanya merespons **200 OK** dengan payload JSON konsisten (`data.objects` & `data.meta`).
-- [ ] **`TC-QTA-02` (Autentikasi Negatif):** Membuat skenario negatif **tanpa API key** (`401 Unauthorized`) dan **API key salah/tidak valid** (`401 Unauthorized`).
-- [ ] Menambahkan skrip assertion `pm.test` untuk memvalidasi status HTTP sesuai ekspektasi, struktur payload (`data.objects` & `data.meta` pada `200 OK`; format `errors[].message` & `errors[].code` pada respons error), waktu respons memenuhi SLA (`< 1000 ms`), dan tidak ada respons `5xx` (*Internal Server Error*).
+- [x] **`TC-QTA-01` (Autentikasi Positif):** Membuat request perbandingan metode autentikasi valid (**Bearer key** `Authorization: Bearer ...` vs **query key** `?api-key=...`) dan memvalidasi keduanya merespons **200 OK** dengan payload JSON konsisten (`data.objects` & `data.meta`).
+- [x] **`TC-QTA-02` (Autentikasi Negatif):** Membuat skenario negatif **tanpa API key** (`401 Unauthorized`) dan **API key salah/tidak valid** (`401 Unauthorized`).
+- [x] Menambahkan skrip assertion `pm.test` untuk memvalidasi status HTTP sesuai ekspektasi, struktur payload (`data.objects` & `data.meta` pada `200 OK`; format `errors[].message` & `errors[].code` pada respons error), waktu respons memenuhi SLA (`< 1000 ms`), dan tidak ada respons `5xx` (*Internal Server Error*).
 
 ### C. `TC-QTA-03` — Pengujian Burst Rate Limit (`429 Too Many Requests`)
 - [ ] Menyiapkan skenario burst terkontrol di **Postman Collection Runner** secara **terisolasi** (terpisah dari eksekusi fungsional / Newman normal).
@@ -41,9 +42,9 @@ Pastikan hal-hal berikut sudah siap (termasuk ketergantungan dari Fase 0 milik Q
 - [ ] Mencatat header **`Retry-After`** dari respons `429` (jika tidak tersedia pada respons edge Cloudflare, catat sebagai observasi/deviasi di Jira karena dokumentasi resmi hanya menyebut *back off* tanpa menjamin header tersebut).
 
 ### E. `TC-QTA-05` — Simulasi Kuota Habis (`403`) & Verifikasi Quota Guardian
-- [ ] Menyiapkan **Postman Mock Server** (beserta *saved example* `403` berformat `errors[]` dan variabel URL di Collection/Environment) yang mengembalikan simulasi status **HTTP 403 Forbidden** (kondisi kuota habis / akun `frozen` setelah *grace period*) agar tidak menguras kuota API key riil.
-- [ ] Menjalankan pengujian terhadap Mock Server untuk memvalidasi penanganan status `403` dan memastikan tidak ada respons `5xx`.
-- [ ] Memverifikasi skrip auto-stop **Quota Guardian** bekerja menghentikan eksekusi ketika menyentuh kondisi kuota habis / `403`.
+- [x] Menyiapkan **Postman Mock Server** (beserta *saved example* `403` berformat `errors[]` dan variabel URL di Collection/Environment) yang mengembalikan simulasi status **HTTP 403 Forbidden** (kondisi kuota habis / akun `frozen` setelah *grace period*) agar tidak menguras kuota API key riil.
+- [x] Menjalankan pengujian terhadap Mock Server untuk memvalidasi penanganan status `403` dan memastikan tidak ada respons `5xx`.
+- [x] Memverifikasi skrip auto-stop **Quota Guardian** bekerja menghentikan eksekusi ketika menyentuh kondisi kuota habis / `403`.
 
 ### F. *Defect Tracking* & Pelaporan Bug di Jira Software (*Bug Reporter*)
 - [ ] Mencatat secara terpusat setiap *defect*/bug dari pengujian modul *Auth, Rate Limit, & Quota* maupun bug skrip/temuan modul tim lainnya ke **Jira Software**.

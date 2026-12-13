@@ -26,15 +26,15 @@
 
 ---
 
-## 3. Langkah 2 — Mengisi API Key Secara Aman (`secret`)
-1. Klik ikon **Environment quick look** (ikon mata) atau buka menu **Environments** → pilih **`REST Countries v5 - Auth & Quota (Free Tier)`**.
-2. Pada baris **`api_key`**:
-   * **Biarkan kolom `Initial Value` tetap KOSONG (`""`)**.
-   * Isi **hanya kolom `Current Value`** dengan **API key Free tier** milik akun Anda/tim.
-   * *Mengapa?* Saat Anda mengekspor file Environment JSON untuk dikumpulkan, Postman hanya menyertakan `Initial Value`. Dengan cara ini API key tidak akan ikut tersebar.
-3. Klik **Save** (`Ctrl+S`).
+## 3. Langkah 2 — Mengisi API Key & Mengaktifkan Environment (`secret`)
+1. Buka tab **Environments** → pilih **`REST Countries v5 - Auth & Quota (Free Tier)`**.
+2. Pada versi Postman terbaru yang hanya memiliki satu kolom **`Value`** (tanpa `Initial Value` / `Current Value`):
+   * Isi **API key Free tier** Anda langsung di kolom **`Value`** pada baris **`api_key`** (ikon gembok menandakan tipe `secret`).
+   * **Penting sebelum dikumpulkan:** Saat seluruh pengujian selesai dan Anda mengekspor file Environment JSON, **kosongkan terlebih dahulu nilai `api_key`** sebelum menekan **Export** (atau buka file `.postman_environment.json` hasil ekspor dengan Notepad/VS Code lalu pastikan `"value": ""` untuk `api_key`) agar kunci tidak ikut tersebar. *(Atau Anda tetap bisa langsung mengumpulkan file `REST_Countries_v5_Auth_Quota.postman_environment.json` bawaan yang `api_key`-nya sudah kosong, setelah memperbarui `mock_base_url` jika perlu).*
+3. Klik **Save** (`Ctrl+S`) atau biarkan tersimpan otomatis.
+4. **Wajib aktifkan Environment:** Klik dropdown di pojok kanan atas (yang bertuliskan **`No Environment`**) lalu ganti menjadi **`REST Countries v5 - Auth & Quota (Free Tier)`** sebelum menjalankan pengujian.
 
-> **Catatan:** Jika hanya ingin latihan mencoba konektivitas tanpa membakar kuota akun, Anda bisa sementara mengisi `Current Value` dengan demo key resmi **`rc_live_demo`**. Namun untuk eksekusi dan bukti laporan resmi, gunakan **API key Free tier** aktif.
+> **Catatan:** Jika hanya ingin latihan mencoba konektivitas tanpa membakar kuota akun, Anda bisa sementara mengisi kolom `Value` dengan demo key resmi **`rc_live_demo`**. Namun untuk eksekusi dan bukti laporan resmi, gunakan **API key Free tier** aktif.
 
 ---
 
@@ -60,12 +60,19 @@
 Agar tidak membekukan API key riil, skenario kuota habis (`403`) memakai **Postman Mock Server**. *Saved Example* `403` sudah tertanam di dalam request `TC-QTA-05a`, jadi Anda tidak perlu mengetik respons JSON dari nol:
 
 1. **Buat Postman Mock Server (1 kali saja):**
-   * Di sidebar kiri Postman, klik titik tiga (`...`) pada Collection **`REST Countries API v5 - Module 04 Auth & Quota`** → pilih **Mock collection** (atau tab **Mock Servers** → **Create Mock Server** → pilih collection ini).
-   * Beri nama misalnya `Mock Quota 403 - REST Countries` → centang environment `REST Countries v5 - Auth & Quota (Free Tier)` → klik **Create Mock Server**.
-   * Salin **Mock URL** yang muncul (contoh: `https://xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.mock.pstmn.io`).
+   * Pada layar **Deploy mock server** (bisa dibuka dari menu **Mock Servers → + Create**):
+     * Pilih opsi **`Existing collection`** (bukan `Existing mock`).
+     * Isi **Name** misalnya: `Mock Quota 403 - REST Countries`.
+     * Pada kolom **Collection**, pilih **`REST Countries API v5 - Module 04 Auth & Quota`**.
+     * Pada kolom **Environment**, pilih **`REST Countries v5 - Auth & Quota (Free Tier)`**.
+     * Biarkan **`Simulate a fixed network delay`** di **`No delay`**.
+     * Biarkan **`Save the mock server URL as an new environment variable`** **TIDAK dicentang** (karena kita sudah menyiapkan variabel `mock_base_url`).
+     * Biarkan **`Make mock server private`** **TIDAK dicentang** agar bisa langsung dipanggil dari Collection Runner maupun Newman CLI tanpa header `x-api-key` Postman.
+     * Klik tombol oranye **`Deploy`** di pojok kanan atas.
+   * Setelah ter-deploy, salin **URL** Mock Server yang muncul (contoh: `https://...mock.desalespriatmoko-5000958.postman.dev` atau `https://...mock.pstmn.io`).
 2. **Masukkan URL ke Environment:**
    * Buka Environment **`REST Countries v5 - Auth & Quota (Free Tier)`**.
-   * Tempel Mock URL tersebut ke **`Current Value`** pada variabel **`mock_base_url`** (**pastikan TIDAK ada garis miring `/` di paling belakang URL**).
+   * Tempel Mock URL tersebut ke kolom **`Value`** pada variabel **`mock_base_url`** (**pastikan TIDAK ada garis miring `/` di paling belakang URL**).
    * Klik **Save**.
 3. **Jalankan Pengujian:**
    * Buka **Collection Runner**, pilih **hanya sub-folder `04 - Mock Quota 403 & Quota Guardian (TC-QTA-05)`**.
@@ -91,7 +98,7 @@ Agar tidak membekukan API key riil, skenario kuota habis (`403`) memakai **Postm
    * Sekitar ~20 request awal akan berstatus `200 OK`, lalu request berikutnya akan berubah menjadi **`429 Too Many Requests`** dari edge Cloudflare.
    * Pada iterasi ke-28, test akhir `Burst triggered HTTP 429...` akan **Passed**.
 6. **Simpan Bukti Log `burst_rate_limit.json`:**
-   * Di layar hasil Collection Runner, klik tombol **Export Results** (pojok kanan atas panel hasil).
+   * Di layar hasil Collection Runner, klik ikon **titik tiga (`...`)** di pojok kanan atas panel hasil (di sebelah kanan tombol **Share**) → pilih **Export results**.
    * Simpan dengan nama **`burst_rate_limit.json`** di folder proyek/artefak Anda.
    * **Cek keamanan file log:** Buka `burst_rate_limit.json` dengan text editor dan pastikan API key asli Anda (`Bearer ...`) tidak ikut terekspor secara terbuka (jika ada, ganti teks key tersebut dengan `<REDACTED_API_KEY>`).
 7. **Ambil screenshot** hasil Collection Runner & Postman Console yang menunjukkan kemunculan status `429`.
@@ -100,7 +107,7 @@ Agar tidak membekukan API key riil, skenario kuota habis (`403`) memakai **Postm
 
 ### Tahap D — Jalankan `03 - Cool-down Recovery (TC-QTA-04)`
 1. Setelah Tahap C selesai memicu `429`, **tunggu 11–12 detik** (melewati jendela pemulihan `10 detik` Cloudflare).
-   * *Opsi otomatis:* Jika ingin Postman yang menunggu secara otomatis, ubah `Current Value` variabel **`auto_cooldown_wait`** menjadi **`true`** di Environment (default `cooldown_wait_ms` adalah `11500` ms = 11,5 detik), lalu langsung jalankan segera setelah Tahap C.
+   * *Opsi otomatis:* Jika ingin Postman yang menunggu secara otomatis, ubah kolom **`Value`** variabel **`auto_cooldown_wait`** menjadi **`true`** di Environment (default `cooldown_wait_ms` adalah `11500` ms = 11,5 detik), lalu langsung jalankan segera setelah Tahap C.
 2. Di **Collection Runner**, pilih **hanya sub-folder `03 - Cool-down Recovery (TC-QTA-04 - Wait 11-12s)`** (`Iterations: 1`).
 3. Klik **Run**.
 4. **Verifikasi Hasil:**
@@ -143,7 +150,7 @@ Untuk memenuhi *Exit Criteria* berupa **Newman HTML report**, jalankan **hanya f
 ---
 
 ## 7. Checklist Kebersihan & Keamanan Sebelum Dikumpulkan
-- [ ] File `REST_Countries_v5_Auth_Quota.postman_environment.json` yang dikumpulkan memiliki nilai `"value": ""` untuk **`api_key`** (`Initial Value` kosong).
+- [ ] File `REST_Countries_v5_Auth_Quota.postman_environment.json` yang dikumpulkan memiliki nilai `"value": ""` untuk **`api_key`** (sudah dikosongkan sebelum ekspor / dicek di file JSON).
 - [ ] Tidak ada API key riil yang ter-*hardcode* di Collection JSON, `burst_rate_limit.json`, screenshot, maupun tiket Jira.
 - [ ] Rasio gagal `4xx` pada akun Free tetap aman di bawah **15%** (`< 150 request` gagal per bulan) agar akun tidak berstatus `disabled`.
 - [ ] Seluruh bukti terkumpul: Collection JSON (`04 Auth & Quota`), Environment JSON (key dikosongkan), `burst_rate_limit.json`, screenshot Collection Runner, Newman HTML report, dokumentasi Test Case, dan rangkuman tiket Jira.
