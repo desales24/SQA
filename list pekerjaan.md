@@ -1,7 +1,7 @@
 # Daftar Pekerjaan (Task List) — Fransiskus Desales Bayu Priatmoko
 
 **Sumber Acuan:** [Turnitin - Kelompok 9.pdf](file:///c:/Users/Desales/Perkuliahan/semester%207/sqa/UAS/Turnitin%20-%20Kelompok%209.pdf) (Dokumen Perencanaan Kualitas / *Software Quality Assurance Plan* v1.0 - Sprint 1)  
-**Proyek:** Boundary & Parameter Testing pada API Informasi Negara Menggunakan Postman (`REST Countries API v5` — `https://api.restcountries.com`)  
+**Proyek:** Boundary & Parameter Testing pada API Informasi Negara Menggunakan Postman (`REST Countries API v5` — `https://restcountries.com/`)  
 **Identitas & Peran:**
 * **Nama:** Fransiskus Desales Bayu Priatmoko (`20230801109`) — *di dokumen PDF tertulis `Fransiskus Desalaes Bayu Priatmoko`*
 * **Peran:** API Tester & Bug Reporter — Auth, Rate Limit & Quota
@@ -10,7 +10,7 @@
 
 ## 1. Prasyarat Sebelum Mulai (*Entry Criteria*)
 Pastikan hal-hal berikut sudah siap (termasuk ketergantungan dari Fase 0 milik QA Lead Aqla Harun Ramadhani Johananda):
-- [ ] Situs `https://api.restcountries.com` dapat diakses secara online.
+- [ ] Situs `https://restcountries.com/` dapat diakses secara online.
 - [ ] Dokumentasi resmi REST Countries API v5 tersedia sebagai pembanding perilaku API.
 - [ ] Postman v11+ (`pm.test`) dan Newman CLI siap digunakan.
 - [ ] Fase 0 (*Reconnaissance & Smoke Test*) selesai (`200 OK`): Postman Collection & Environment sudah diinisialisasi, API key Free tier aktif terkonfigurasi di Environment (tipe `secret`), skema `data.objects` & `data.meta` terverifikasi, serta skrip **Quota Budget Guardian** sudah terkonfigurasi.
@@ -81,3 +81,4 @@ Sebelum dinyatakan selesai, pastikan seluruh artefak milik Fransiskus sudah terk
 ## 5. Catatan Administratif Dokumen
 * Pada dokumen sumber terdapat perbedaan nomor kelompok dan label periode: nama file & cover Turnitin tertulis **Kelompok 9 - UTS**, sedangkan isi dokumen halaman 4 tertulis **Tim QA: Kelompok 4**. Pastikan identitas kelompok diselaraskan sebelum pengumpulan final.
 * Pada halaman 4 dan 8 dokumen PDF tertulis `Fransiskus Desalaes Bayu Priatmoko` (`Desalaes`); pastikan ejaan nama diperbaiki menjadi **Fransiskus Desales Bayu Priatmoko** pada dokumen final jika dibutuhkan.
+* Pada halaman 4 dan 5 dokumen PDF tertulis URL `https://api.restcountries.com`, sedangkan link pengujian yang digunakan adalah **`https://restcountries.com/`**; pastikan *base URL* di Postman Environment dan dokumen final tim diselaraskan.
