@@ -95,13 +95,13 @@ Agar tidak membekukan API key riil, skenario kuota habis (`403`) memakai **Postm
    * **Delay:** **`0` ms** *(wajib `0 ms` agar melewati batas resmi `> 20 request per 10 detik`)*
 4. Klik **Run** dan tunggu sampai selesai (`< 10 detik`).
 5. **Verifikasi Hasil:**
-   * Sekitar ~20 request awal akan berstatus `200 OK`, lalu request berikutnya akan berubah menjadi **`429 Too Many Requests`** dari edge Cloudflare.
-   * Pada iterasi ke-28, test akhir `Burst triggered HTTP 429...` akan **Passed**.
+   * Jika batas edge terpicu pada kondisi burst, sebagian request akan berubah menjadi **`429 Too Many Requests`**.
+   * Namun pada pengujian berurutan (*sequential*) di Runner/Newman (`30` request dalam `~9–10 detik`), seluruh request bisa saja tetap mengembalikan **`200 OK`** (`429 = 0`) sehingga assertion akhir `Burst triggered HTTP 429...` berstatus `FAIL`. **Jangan panik** — hasil aktual ini sah dan langsung dicatat ke **Jira Software** sebagai temuan deviasi terhadap dokumentasi resmi (`/docs#rate-limiting`: *"> 20 requests per 10 seconds"*).
 6. **Simpan Bukti Log `burst_rate_limit.json`:**
-   * Di layar hasil Collection Runner, klik ikon **titik tiga (`...`)** di pojok kanan atas panel hasil (di sebelah kanan tombol **Share**) → pilih **Export results**.
-   * Simpan dengan nama **`burst_rate_limit.json`** di folder proyek/artefak Anda.
-   * **Cek keamanan file log:** Buka `burst_rate_limit.json` dengan text editor dan pastikan API key asli Anda (`Bearer ...`) tidak ikut terekspor secara terbuka (jika ada, ganti teks key tersebut dengan `<REDACTED_API_KEY>`).
-7. **Ambil screenshot** hasil Collection Runner & Postman Console yang menunjukkan kemunculan status `429`.
+   * Di layar hasil Collection Runner, klik ikon **titik tiga (`...`)** di pojok kanan atas panel hasil (sebelah kanan tombol **Share**) → pilih **Export results**.
+   * **Jika Postman GUI meminta akun berbayar (*Upgrade*) untuk `Export results`:** gunakan cara **100% gratis** lewat **Newman CLI** di folder `newman_cli\` (`.\run.cmd -Mode burst`), yang otomatis menghasilkan `burst_rate_limit.json`, `burst_rate_limit_summary.json`, dan `newman_burst_report.html` serta menyensor API key menjadi `<REDACTED_API_KEY>`.
+   * **Cek keamanan file log:** Pastikan tidak ada API key asli yang tersisa terbuka di file JSON log.
+7. **Ambil screenshot** hasil Collection Runner (hindari meng-capture Postman Console jika masih menampilkan `?api-key=...` asli).
 
 ---
 
@@ -114,27 +114,35 @@ Agar tidak membekukan API key riil, skenario kuota habis (`403`) memakai **Postm
    * Status kembali **`200 OK`**, `SLA < 1000 ms`, payload `data.objects` & `data.meta` valid.
    * Buka **Postman Console** dan lihat log **`[TC-QTA-04] Catatan Header Retry-After...`**:
      * Catat nilai `Retry-After` jika tersedia.
-     * Jika tertulis `NOT_PRESENT` (Cloudflare edge tidak menyertakan header `Retry-After`), catat temuan tersebut sebagai observasi/deviasi di **Jira Software**.
-5. **Ambil screenshot** hasil Runner & Console.
+     * Jika tertulis `NOT_PRESENT` atau `NOT_RECORDED` (karena `429` tidak muncul atau Cloudflare edge tidak menyertakan header `Retry-After`), catat temuan tersebut sebagai observasi/deviasi di **Jira Software**.
+5. **Ambil screenshot** hasil Runner *(pastikan di Console tidak ada baris `?api-key=...` milik Anda yang ikut ter-capture)*.
 
 ---
 
-## 5. Langkah 4 — Menjalankan via Newman CLI (untuk Newman HTML Report)
-Untuk memenuhi *Exit Criteria* berupa **Newman HTML report**, jalankan **hanya folder fungsional** (jangan gabungkan folder burst `TC-QTA-03` ke dalam run Newman fungsional biasa).
+## 5. Langkah 4 — Menjalankan via Newman CLI (untuk Newman HTML Report & Ekspor JSON Gratis)
+Untuk menghasilkan **Newman HTML report** dan **`burst_rate_limit.json`** secara gratis, Anda sudah memiliki skrip otomatis di folder [`newman_cli/`](file:///c:/Users/Desales/Perkuliahan/semester%207/sqa/UAS/newman_cli/panduan.md):
 
-1. Pastikan folder `reports` atau lokasi output sudah disiapkan, lalu export Environment JSON sementara yang berisi key (atau oper via `--env-var "api_key=ISI_KEY_ANDA"` di terminal agar file Environment JSON di disk tetap kosong!).
-2. Jalankan perintah berikut di terminal (dari folder `postmant`):
+1. **Cara termudah (pakai skrip helper yang otomatis menyensor API key):**
    ```powershell
-   newman run "REST_Countries_v5_Auth_Quota.postman_collection.json" `
+   cd "c:\Users\Desales\Perkuliahan\semester 7\sqa\UAS\newman_cli"
+   .\run.cmd -Mode functional
+   .\run.cmd -Mode mock -MockUrl "TEMPEL_URL_MOCK_SERVER_ANDA"
+   .\run.cmd -Mode burst -Iterations 30
+   .\run.cmd -Mode cooldown
+   ```
+   Semua hasil HTML dan JSON (`burst_rate_limit.json` + `burst_rate_limit_summary.json`) tersimpan di `newman_cli\output\`.
+
+2. **Atau bila menjalankan `newman.cmd` secara manual dari folder `postmant`** *(gunakan `newman.cmd` di PowerShell Windows agar tidak terblokir ExecutionPolicy)*:
+   ```powershell
+   newman.cmd run "REST_Countries_v5_Auth_Quota.postman_collection.json" `
      -e "REST_Countries_v5_Auth_Quota.postman_environment.json" `
      --folder "01 - Functional Auth (TC-QTA-01 & TC-QTA-02)" `
      --env-var "api_key=TEMPEL_API_KEY_FREE_TIER_ANDA" `
      --delay-request 600 `
      -r cli,htmlextra `
-     --reporter-htmlextra-export "newman_auth_quota_report.html"
+     --reporter-htmlextra-export "newman_functional_auth_report.html"
    ```
-   *(Jika reporter `htmlextra` belum terpasang, Anda bisa pakai `-r cli,html --reporter-html-export "newman_auth_quota_report.html"` atau install dulu dengan `npm install -g newman-reporter-htmlextra`).*
-3. Jika ingin menyertakan bukti Mock `TC-QTA-05` di Newman juga, Anda bisa menjalankan khusus folder `04 - Mock Quota 403 & Quota Guardian (TC-QTA-05)` dengan menambahkan `--env-var "mock_base_url=URL_MOCK_SERVER_ANDA"`.
+   *(Jangan gabungkan folder `02 - Burst Rate Limit` dengan run fungsional biasa; untuk Mock `TC-QTA-05`, ganti `--folder` ke `"04 - Mock Quota 403 & Quota Guardian (TC-QTA-05)"` dan tambahkan `--env-var "mock_base_url=URL_MOCK_SERVER_ANDA"`).*
 
 ---
 
@@ -143,7 +151,9 @@ Untuk memenuhi *Exit Criteria* berupa **Newman HTML report**, jalankan **hanya f
    * Import Master Collection tim ke Postman.
    * Klik kanan / seret folder **`04 Auth & Quota`** dari Collection modul ini ke dalam Master Collection tim (atau ekspor ulang setelah digabung).
 2. **Pelaporan Bug/Deviasi di Jira Software (*Bug Reporter*):**
-   * Catat seluruh temuan deviasi perilaku aktual API vs dokumentasi resmi (misal: ada/tidaknya header `Retry-After` pada `429` Cloudflare, perbedaan format body `429` edge vs format `errors[]`, atau temuan dari modul rekan tim lain `GEO` & `LIM`).
+   * Catat seluruh temuan deviasi perilaku aktual API vs dokumentasi resmi, termasuk:
+     * Hasil `TC-QTA-03`: **30 request berurutan (`0 ms` delay) dalam `9,31 detik` seluruhnya merespons `200 OK`** (belum memicu `429 Too Many Requests` dan `Retry-After` tidak tersedia, berbeda dari dokumentasi `/docs#rate-limiting` *"> 20 requests per 10 seconds"*).
+     * Temuan bug/deviasi lain dari modul rekan tim (`GEO` & `LIM`) jika ada.
    * Gunakan format terstruktur: **Summary**, **Environment**, **Steps to Reproduce**, **Expected Result**, **Actual Result**, dan **Severity/Priority**.
    * **Jangan pernah menempelkan API key aktif** di deskripsi maupun screenshot tiket Jira.
 
@@ -151,6 +161,6 @@ Untuk memenuhi *Exit Criteria* berupa **Newman HTML report**, jalankan **hanya f
 
 ## 7. Checklist Kebersihan & Keamanan Sebelum Dikumpulkan
 - [ ] File `REST_Countries_v5_Auth_Quota.postman_environment.json` yang dikumpulkan memiliki nilai `"value": ""` untuk **`api_key`** (sudah dikosongkan sebelum ekspor / dicek di file JSON).
-- [ ] Tidak ada API key riil yang ter-*hardcode* di Collection JSON, `burst_rate_limit.json`, screenshot, maupun tiket Jira.
+- [ ] Tidak ada API key riil yang ter-*hardcode* atau bocor di Collection JSON, `burst_rate_limit.json`, laporan HTML Newman, screenshot (terutama tampilan Postman Console `?api-key=...`), maupun tiket Jira.
 - [ ] Rasio gagal `4xx` pada akun Free tetap aman di bawah **15%** (`< 150 request` gagal per bulan) agar akun tidak berstatus `disabled`.
-- [ ] Seluruh bukti terkumpul: Collection JSON (`04 Auth & Quota`), Environment JSON (key dikosongkan), `burst_rate_limit.json`, screenshot Collection Runner, Newman HTML report, dokumentasi Test Case, dan rangkuman tiket Jira.
+- [ ] Seluruh bukti terkumpul: Collection JSON (`04 Auth & Quota`), Environment JSON (key dikosongkan), `burst_rate_limit.json` (dari `newman_cli\output\`), screenshot Collection Runner, Newman HTML report, dokumentasi Test Case (*Positive/Negative/Boundary*), dan rangkuman tiket Jira.
